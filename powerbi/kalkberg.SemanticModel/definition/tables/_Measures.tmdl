@@ -1,0 +1,1443 @@
+/// All measures of the model, grouped in display folders per business area. The table itself holds no data.
+table _Measures
+	lineageTag: 21bde403-7aab-4c4f-857c-127f961fff63
+
+	/// Number of orders that were not cancelled.
+	measure Orders =
+			CALCULATE (
+			    COUNTROWS ( Orders ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: bc640a63-c3a3-4263-a7ea-2a97de8901e7
+
+	/// What customers paid at checkout for orders that were not cancelled: incl. VAT and shipping, before refunds.
+	measure 'Order value' =
+			CALCULATE (
+			    SUM ( Orders[order_total] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Sales
+		lineageTag: 901e7d46-7139-40fd-9773-faa745ad49a7
+
+	/// Money refunded through returns, in the month of the original order. Use 'Refunds by refund date' for the month the money went out.
+	measure Refunds =
+			CALCULATE (
+			    SUM ( Orders[refund_amount] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Sales
+		lineageTag: 40f0ffff-809d-4938-8d0a-af8816dcc378
+
+	/// The headline revenue: order value minus refunds, incl. VAT, shipping and gift card sales. Cancelled orders are left out.
+	measure 'Net revenue' =
+			CALCULATE (
+			    SUM ( Orders[net_revenue] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Sales
+		lineageTag: ce8d58d2-6f0d-4ce6-9eaa-26c7239382d0
+
+	/// Gift cards sold. They are part of the order value, but not revenue until the card is used (F6).
+	measure 'Gift card sales' =
+			CALCULATE (
+			    SUM ( Orders[gift_card_amount] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Sales
+		lineageTag: f0058cbd-e1f2-4d2f-b4d3-062517f11d11
+
+	/// Net revenue without the gift cards sold: the revenue that finance recognises in the period.
+	measure 'Net revenue excl. gift cards' = [Net revenue] - [Gift card sales]
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Sales
+		lineageTag: 965927a3-1252-4d00-a950-8975b32608f2
+
+	/// Average amount paid per order at checkout (order value / orders), incl. VAT and shipping, before refunds.
+	measure 'Average order value' = DIVIDE ( [Order value], [Orders] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Sales
+		lineageTag: e0c65f6c-836d-4ffc-9ffc-5543c28002df
+
+	/// Average number of items per order that was not cancelled.
+	measure 'Items per order' =
+			DIVIDE (
+			    CALCULATE ( SUM ( Orders[items] ), KEEPFILTERS ( Orders[is_cancelled] = FALSE ) ),
+			    [Orders]
+			)
+		formatString: #,0.00
+		displayFolder: Sales
+		lineageTag: b80f3bec-2b7c-418f-859a-2bab17ccce61
+
+	/// Orders that were cancelled. They are not counted in Orders or in any revenue measure.
+	measure 'Cancelled orders' =
+			CALCULATE (
+			    COUNTROWS ( Orders ),
+			    KEEPFILTERS ( Orders[is_cancelled] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 86375c03-7c02-4b5d-97c7-a0c4f6f5f33d
+
+	/// Share of all placed orders that were cancelled.
+	measure 'Cancellation rate' = DIVIDE ( [Cancelled orders], [Orders] + [Cancelled orders] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: c48d6b7e-5ecc-41c4-9332-77b43aa1e2aa
+
+	/// Orders that paid a shipping fee, so orders below the free-shipping threshold (C8).
+	measure 'Orders with shipping fee' =
+			CALCULATE (
+			    [Orders],
+			    KEEPFILTERS ( Orders[shipping_fee] > 0 )
+			)
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 6e94b1f6-3c4d-482e-9460-1a695441f8a2
+
+	/// Share of orders that paid a shipping fee (C8).
+	measure 'Orders with shipping fee %' = DIVIDE ( [Orders with shipping fee], [Orders] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: 591bbfd2-673f-4675-bdc7-05a1f1e926b5
+
+	/// People whose first order (not cancelled) falls in the period. The date is the date of that first order.
+	measure 'New customers' =
+			CALCULATE (
+			    COUNTROWS ( Orders ),
+			    KEEPFILTERS ( Orders[is_new_customer_order] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: ba4e0f5c-6a1a-42d2-8f28-4fe7f8b0e49b
+
+	/// Different people with at least one order (not cancelled) in the period.
+	measure 'Buying customers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( Orders[person_key] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 6e96bb47-8907-416f-97c0-733f97ddb81e
+
+	/// Different people with a repeat order (their second or later) in the period. Someone whose first and second order fall in the same period is both a new and a returning customer.
+	measure 'Returning customers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( Orders[person_key] ),
+			    KEEPFILTERS ( Orders[customer_order_number] > 1 )
+			)
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 16039f76-1986-43d2-a52c-df99fcaeea1a
+
+	/// Net revenue of first orders (M5).
+	measure 'Net revenue new customers' =
+			CALCULATE (
+			    [Net revenue],
+			    KEEPFILTERS ( Orders[is_new_customer_order] = TRUE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Customers
+		lineageTag: a7405ce1-ed49-48fd-adab-8595ab885e1f
+
+	/// Net revenue of repeat orders: the second and later orders of a person (M5).
+	measure 'Net revenue returning customers' =
+			CALCULATE (
+			    [Net revenue],
+			    KEEPFILTERS ( Orders[customer_order_number] > 1 )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Customers
+		lineageTag: cd4ac96e-e752-4ac7-a032-8043e4dbd5c1
+
+	/// Share of net revenue that comes from first orders (M5).
+	measure 'Net revenue new customers %' = DIVIDE ( [Net revenue new customers], [Net revenue] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers
+		lineageTag: e0758183-272c-4e0f-9289-ce65745f7231
+
+	/// Orders placed without a shop account (C9).
+	measure 'Guest orders' =
+			CALCULATE (
+			    [Orders],
+			    KEEPFILTERS ( Orders[is_guest_order] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 3e315d31-3670-4d1f-9992-628745e7a860
+
+	/// Share of orders placed without a shop account (C9).
+	measure 'Guest orders %' = DIVIDE ( [Guest orders], [Orders] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers
+		lineageTag: ec125314-cbe9-42da-9cc0-f446f1f0516e
+
+	/// Share of guest orders placed by someone who had ordered before: guests who are not really new customers (C9).
+	measure 'Guest orders by returning customers %' =
+			DIVIDE (
+			    CALCULATE ( [Guest orders], KEEPFILTERS ( Orders[customer_order_number] > 1 ) ),
+			    [Guest orders]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers
+		lineageTag: 094bf906-cd79-436f-9358-301f6ad808df
+
+	/// Average number of days between a repeat order and the person's previous order.
+	measure 'Average days between orders' =
+			CALCULATE (
+			    AVERAGE ( Orders[days_since_previous_order] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: #,0.0
+		displayFolder: Customers
+		lineageTag: 1513d071-9635-42ef-b3bd-d13b6c939371
+
+	/// Average number of days from a person's first to their second order (C1). Dated by the second order.
+	measure 'Average days to second order' =
+			CALCULATE (
+			    AVERAGE ( Orders[days_since_previous_order] ),
+			    KEEPFILTERS ( Orders[customer_order_number] = 2 )
+			)
+		formatString: #,0.0
+		displayFolder: Customers
+		lineageTag: 6753cc7b-b1bc-4bdc-981c-a75d974afaf4
+
+	/// Number of customers: people with at least one order that was not cancelled. Not affected by dates; a Channel filter means the acquisition channel. Use Customer[cohort_month] for the month of the first order.
+	measure Customers =
+			CALCULATE (
+			    COUNTROWS ( Customer ),
+			    KEEPFILTERS ( Customer[is_customer] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: #,0
+		displayFolder: Customers\Lifetime
+		lineageTag: 99c93107-89da-43c7-90af-4eb14111c194
+
+	/// Customers with two or more orders over their whole lifetime (C1).
+	measure 'Repeat customers' =
+			CALCULATE (
+			    [Customers],
+			    KEEPFILTERS ( Customer[lifetime_orders] >= 2 )
+			)
+		formatString: #,0
+		displayFolder: Customers\Lifetime
+		lineageTag: 8319bd8c-a76e-4aab-856e-93b039662215
+
+	/// Share of customers who ordered a second time, over their whole lifetime (C1). Older cohorts have had more time: compare channels or cohorts with '12-month repeat rate'.
+	measure 'Repeat customer rate' = DIVIDE ( [Repeat customers], [Customers] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers\Lifetime
+		lineageTag: 300958f7-3529-4f45-a34b-1eea31c961d2
+
+	/// Share of customers who ordered again within 365 days of their first order. Only customers whose first year is complete are counted, so cohorts and channels are comparable (PM9).
+	measure '12-month repeat rate' =
+			VAR CompleteCustomers =
+			    CALCULATE ( [Customers], KEEPFILTERS ( Customer[is_clv_12m_complete] = TRUE ) )
+			VAR RepeatCustomers =
+			    CALCULATE (
+			        [Customers],
+			        KEEPFILTERS ( Customer[is_clv_12m_complete] = TRUE ),
+			        KEEPFILTERS ( Customer[orders_first_12m] >= 2 )
+			    )
+			RETURN
+			    DIVIDE ( RepeatCustomers, CompleteCustomers )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers\Lifetime
+		lineageTag: 75619fd9-b503-4ea4-a91f-8520764eab88
+
+	/// Average number of orders per customer over their whole lifetime (E7: compare subscribers with non-subscribers through Customer[is_subscriber]).
+	measure 'Average orders per customer' =
+			CALCULATE (
+			    AVERAGE ( Customer[lifetime_orders] ),
+			    KEEPFILTERS ( Customer[is_customer] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: #,0.00
+		displayFolder: Customers\Lifetime
+		lineageTag: 3a1ef586-ac19-4415-8740-1f8dd85cfd74
+
+	/// Average net revenue per customer in the 365 days from their first order, for customers whose first year is complete (M6). A Channel filter means the acquisition channel.
+	measure 'CLV 12 months' =
+			CALCULATE (
+			    AVERAGE ( Customer[clv_12m_net_revenue] ),
+			    KEEPFILTERS ( Customer[is_clv_12m_complete] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Customers\Lifetime
+		lineageTag: 7b68b9f7-c5aa-401d-b502-306c5ea80e9f
+
+	/// Average net revenue per customer in the 730 days from their first order, for customers whose first two years are complete (M6).
+	measure 'CLV 24 months' =
+			CALCULATE (
+			    AVERAGE ( Customer[clv_24m_net_revenue] ),
+			    KEEPFILTERS ( Customer[is_clv_24m_complete] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Customers\Lifetime
+		lineageTag: 1be89d72-1dee-4632-b052-fb3139dcfad3
+
+	/// Average gross margin (before shipping costs) per customer in the 365 days from their first order, for customers whose first year is complete (M6, PM8).
+	measure 'CLV 12 months gross margin' =
+			CALCULATE (
+			    AVERAGE ( Customer[clv_12m_gross_margin] ),
+			    KEEPFILTERS ( Customer[is_clv_12m_complete] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Customers\Lifetime
+		lineageTag: 6176cea3-4ef7-46c6-9893-b5a82a08828b
+
+	/// Average gross margin (before shipping costs) per customer in the 730 days from their first order, for customers whose first two years are complete (M6, PM8).
+	measure 'CLV 24 months gross margin' =
+			CALCULATE (
+			    AVERAGE ( Customer[clv_24m_gross_margin] ),
+			    KEEPFILTERS ( Customer[is_clv_24m_complete] = TRUE ),
+			    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Customers\Lifetime
+		lineageTag: 1d26be33-b474-4bf6-b3a5-df74de3e948c
+
+	/// Share of customers who are also an email subscriber (E7).
+	measure 'Customers who subscribe %' =
+			DIVIDE (
+			    CALCULATE ( [Customers], KEEPFILTERS ( Customer[is_subscriber] = TRUE ) ),
+			    [Customers]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers\Lifetime
+		lineageTag: de8b1b01-da55-4dad-8fbe-834a07515998
+
+	/// Customers in the cohorts that have reached the month on MonthsSinceFirstOrder: the denominator of the retention rate (C2). Needs MonthsSinceFirstOrder[months_since_first_order] in the visual.
+	measure 'Cohort customers' =
+			VAR MonthsSince = SELECTEDVALUE ( MonthsSinceFirstOrder[months_since_first_order] )
+			VAR LastDataDate = [Last data date]
+			VAR Cohorts =
+			    FILTER (
+			        VALUES ( Customer[cohort_month] ),
+			        NOT ISBLANK ( Customer[cohort_month] )
+			            && EOMONTH ( Customer[cohort_month], MonthsSince ) <= LastDataDate
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( MonthsSince ), SUMX ( Cohorts, [Customers] ) )
+		formatString: #,0
+		displayFolder: Customers\Cohorts
+		lineageTag: 56b89bad-c578-49c8-b11c-a2077bfc8036
+
+	/// Customers of a cohort who ordered again in the n-th month after the month of their first order, where n comes from MonthsSinceFirstOrder (C2). Month 0 is the month of the first order. A Channel filter means the acquisition channel.
+	measure 'Retained customers' =
+			VAR MonthsSince = SELECTEDVALUE ( MonthsSinceFirstOrder[months_since_first_order] )
+			VAR LastDataDate = [Last data date]
+			VAR Cohorts =
+			    FILTER (
+			        VALUES ( Customer[cohort_month] ),
+			        NOT ISBLANK ( Customer[cohort_month] )
+			            && EOMONTH ( Customer[cohort_month], MonthsSince ) <= LastDataDate
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( MonthsSince ),
+			        SUMX (
+			            Cohorts,
+			            VAR MonthStart = EDATE ( Customer[cohort_month], MonthsSince )
+			            RETURN
+			                CALCULATE (
+			                    DISTINCTCOUNT ( Orders[person_key] ),
+			                    KEEPFILTERS ( Orders[is_cancelled] = FALSE ),
+			                    DATESBETWEEN ( 'Date'[date], MonthStart, EOMONTH ( MonthStart, 0 ) ),
+			                    USERELATIONSHIP ( Customer[acquisition_channel_key], Channel[channel_key] ),
+			                    CROSSFILTER ( Orders[order_channel_key], Channel[channel_key], NONE )
+			                )
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customers\Cohorts
+		lineageTag: 55023924-47be-4677-9bab-2f4429fa6649
+
+	/// Share of a cohort that ordered in the n-th month after the month of their first order (C2). Only cohorts that have reached that month count.
+	measure 'Retention rate' = DIVIDE ( [Retained customers], [Cohort customers] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Customers\Cohorts
+		lineageTag: 5e2df0b4-5387-4f03-88b7-150b965e93ca
+
+	/// Customers per RFM segment at the end of the last month in the period (C3). A semi-additive snapshot: months are not added up.
+	measure 'RFM customers' =
+			VAR LastDataDate = [Last data date]
+			VAR EndDate = MIN ( MAX ( 'Date'[date] ), LastDataDate )
+			VAR SnapshotMonth = DATE ( YEAR ( EndDate ), MONTH ( EndDate ), 1 )
+			RETURN
+			    IF (
+			        MIN ( 'Date'[date] ) <= LastDataDate,
+			        CALCULATE (
+			            COUNTROWS ( CustomerMonthlyRFM ),
+			            'Date'[date] = SnapshotMonth
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customers\RFM
+		lineageTag: 3d0d208f-eca2-45f5-80ce-d036bd93dc22
+
+	/// Customers whose RFM segment at the end of the last month in the period differs from the month before (C3). Put previous_segment on rows and segment on columns for the movement matrix.
+	measure 'RFM customers moved segment' =
+			CALCULATE (
+			    [RFM customers],
+			    KEEPFILTERS (
+			        FILTER (
+			            ALL ( CustomerMonthlyRFM[segment], CustomerMonthlyRFM[previous_segment] ),
+			            NOT ISBLANK ( CustomerMonthlyRFM[previous_segment] )
+			                && CustomerMonthlyRFM[segment] <> CustomerMonthlyRFM[previous_segment]
+			        )
+			    )
+			)
+		formatString: #,0
+		displayFolder: Customers\RFM
+		lineageTag: 94aa043d-f513-4e2a-b617-c787f9fdcc2b
+
+	/// Total marketing cost: platform cost, influencer fees, the affiliate commission estimate and the email and SEO budget estimate (M3, F1).
+	measure 'Marketing cost' = SUM ( MarketingSpend[cost] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing
+		lineageTag: b95116d1-4066-4913-b754-51aabca6ea3c
+
+	/// The part of the marketing cost that is an estimate: the affiliate commission and the email and SEO fees (F7).
+	measure 'Estimated marketing cost' =
+			CALCULATE (
+			    [Marketing cost],
+			    KEEPFILTERS ( MarketingSpend[is_estimated] = TRUE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing
+		lineageTag: 299daa77-198c-40a5-b881-2b5bf8331d94
+
+	/// Share of the marketing cost that is an estimate (F7).
+	measure 'Estimated marketing cost %' = DIVIDE ( [Estimated marketing cost], [Marketing cost] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Marketing
+		lineageTag: 04b7eeda-d231-49a1-96e5-41208505c735
+
+	/// Return on marketing spend: net revenue / marketing cost. In total it is the blended return (M3); per channel or campaign it uses the order's channel.
+	measure ROAS = DIVIDE ( [Net revenue], [Marketing cost] )
+		formatString: #,0.00
+		displayFolder: Marketing
+		lineageTag: 211874e7-f508-4fea-8b5d-f9fab02686a4
+
+	/// Customer acquisition cost: marketing cost / new customers (M4). Per channel, new customers are counted by the channel of their first order.
+	measure CAC = DIVIDE ( [Marketing cost], [New customers] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Marketing
+		lineageTag: 2cd6153b-e013-46cd-b5a0-399afce77f1b
+
+	/// Marketing cost per order (PM1).
+	measure 'Cost per order' = DIVIDE ( [Marketing cost], [Orders] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Marketing
+		lineageTag: 4a73c008-3202-4d24-b1d0-f10018869acd
+
+	/// Marketing cost as a share of net revenue: the inverse of ROAS.
+	measure 'Marketing cost % of net revenue' = DIVIDE ( [Marketing cost], [Net revenue] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Marketing
+		lineageTag: 1b2210d5-5f01-49bf-9378-14aff79bd311
+
+	/// Gross margin (before shipping costs) minus marketing cost: what a channel earns once its own cost is paid (PM7, PM8).
+	measure 'Gross margin after marketing cost' = [Gross margin] - [Marketing cost]
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing
+		lineageTag: ed3dc7ae-98f7-4098-9647-85fe9decdf1c
+
+	/// The marketing budget, with the revised Q4 2025 Meta budget (F1). Covers the whole budget year, also months after the end of the data.
+	measure Budget = SUM ( Budget[budget] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 58f527cf-34c8-4ed3-939b-4c22c247ea4f
+
+	/// The budget as first approved, before the Q4 2025 Meta revision (F1).
+	measure 'Original budget' = SUM ( Budget[original_budget] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 0615a9df-1dbf-47f9-acc5-f51e405a8b6b
+
+	/// The budget of the months within the data period, so it can be compared with actual cost.
+	measure 'Budget to date' =
+			CALCULATE (
+			    [Budget],
+			    KEEPFILTERS ( 'Date'[is_in_data_period] = TRUE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: e1809cfc-0fb5-4794-b5a3-5ea3a152b266
+
+	/// Marketing cost minus budget to date: positive is overspend, negative is underspend (F1).
+	measure 'Budget variance' = [Marketing cost] - [Budget to date]
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: dcef0281-9fdc-493b-b115-28dfcf83253a
+
+	/// Marketing cost as a share of the budget to date (F1).
+	measure 'Budget used %' = DIVIDE ( [Marketing cost], [Budget to date] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 94c349ec-9348-4dc0-a377-9b1d2dfdb650
+
+	/// The monthly revenue target (M2). Covers the whole target sheet, also months after the end of the data.
+	measure 'Revenue target' = SUM ( Targets[revenue_target] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 06045130-5722-4a66-a8b0-525553e16007
+
+	/// Order value as a share of the revenue target of the months within the data period (M2). The target sheet doesn't say which revenue it means; it matches order value, the shop's own total.
+	measure 'Revenue target achieved %' =
+			DIVIDE (
+			    [Order value],
+			    CALCULATE ( [Revenue target], KEEPFILTERS ( 'Date'[is_in_data_period] = TRUE ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 0c2ebf84-e4d3-465e-942c-6e82301ee85a
+
+	/// The monthly new-customer target (M2). Covers the whole target sheet, also months after the end of the data.
+	measure 'New customers target' = SUM ( Targets[new_customers_target] )
+		formatString: #,0
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 8deca7c4-5bc7-4505-8e7c-f92126f5105c
+
+	/// New customers as a share of the new-customer target of the months within the data period (M2).
+	measure 'New customers target achieved %' =
+			DIVIDE (
+			    [New customers],
+			    CALCULATE ( [New customers target], KEEPFILTERS ( 'Date'[is_in_data_period] = TRUE ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Marketing\Budget and targets
+		lineageTag: 1d2a86e8-9883-4420-803f-258d8101411a
+
+	/// Cost reported by Google Ads and Meta (PM1). Equal to the marketing cost of paid search and paid social, but also available per ad set.
+	measure 'Ad cost' = SUM ( AdPerformance[cost] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Advertising
+		lineageTag: d4fad642-f462-4dfe-86d7-8c664b53757f
+
+	/// Ad impressions reported by the platforms.
+	measure 'Ad impressions' = SUM ( AdPerformance[impressions] )
+		formatString: #,0
+		displayFolder: Advertising
+		lineageTag: 95e66d0b-daff-4aae-b717-e6e42022d22d
+
+	/// Ad clicks reported by the platforms.
+	measure 'Ad clicks' = SUM ( AdPerformance[clicks] )
+		formatString: #,0
+		displayFolder: Advertising
+		lineageTag: 1e040862-b102-40ae-affc-620908f0e5b0
+
+	/// Click-through rate: ad clicks / ad impressions.
+	measure CTR = DIVIDE ( [Ad clicks], [Ad impressions] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Advertising
+		lineageTag: 642d86bf-4be1-4e9d-a16a-c05a9a9ad54e
+
+	/// Cost per click: ad cost / ad clicks (PM1).
+	measure CPC = DIVIDE ( [Ad cost], [Ad clicks] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Advertising
+		lineageTag: 01674b6b-c015-42c5-8fb4-1e7620d0e07e
+
+	/// Cost per 1.000 impressions.
+	measure CPM = DIVIDE ( [Ad cost], [Ad impressions] ) * 1000
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Advertising
+		lineageTag: 47ba7f5d-14f5-4f96-908b-0212ba495f7b
+
+	/// Conversions as the platforms report them, with their own attribution (PM2). Meta has days without conversions (is_conversions_missing).
+	measure 'Platform conversions' = SUM ( AdPerformance[platform_conversions] )
+		formatString: #,0
+		displayFolder: Advertising
+		lineageTag: 8afd01cf-77b2-42a3-8b89-0c95e344c79f
+
+	/// Conversion value as the platforms report it (PM2).
+	measure 'Platform conversion value' = SUM ( AdPerformance[platform_conversion_value] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Advertising
+		lineageTag: 3a07a92c-bf79-4129-8385-b6744f061b95
+
+	/// The ROAS the platforms claim: platform conversion value / ad cost. Compare with ROAS, which uses the shop's orders.
+	measure 'Platform ROAS' = DIVIDE ( [Platform conversion value], [Ad cost] )
+		formatString: #,0.00
+		displayFolder: Advertising
+		lineageTag: 4f6c778d-9d24-49ea-96ff-8f2f41f5e6c1
+
+	/// Ad cost per conversion as the platforms count them.
+	measure 'Cost per platform conversion' = DIVIDE ( [Ad cost], [Platform conversions] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Advertising
+		lineageTag: 9615518e-d4ce-401f-b8f5-588ecca60456
+
+	/// How many more (or fewer) conversions the platforms claim than the shop has orders in the channels that advertise: (platform conversions - orders) / orders (PM2, D1). Blank for channels without ad data.
+	measure 'Platform conversions vs orders %' =
+			VAR PlatformConversions = [Platform conversions]
+			VAR ShopOrders =
+			    CALCULATE (
+			        [Orders],
+			        KEEPFILTERS ( TREATAS ( VALUES ( AdPerformance[channel_key] ), Channel[channel_key] ) )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( PlatformConversions ),
+			        DIVIDE ( PlatformConversions - ShopOrders, ShopOrders )
+			    )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Advertising
+		lineageTag: edf3bd2b-2713-45aa-a732-31adfa507ebb
+
+	/// Net revenue attributed to the channels of the touchpoints with the first-click model: 100% to the first touchpoint of each order (PM3).
+	measure 'Attributed revenue first click' =
+			SUMX (
+			    OrderTouchpoints,
+			    OrderTouchpoints[weight_first_click] * OrderTouchpoints[order_net_revenue]
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: 15b9811d-1d15-40d3-808d-f918d67e0b09
+
+	/// Net revenue attributed with the last-click model: 100% to the last touchpoint of each order (PM3).
+	measure 'Attributed revenue last click' =
+			SUMX (
+			    OrderTouchpoints,
+			    OrderTouchpoints[weight_last_click] * OrderTouchpoints[order_net_revenue]
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: 4ee32377-ccbd-4880-80e5-cf592d7fbced
+
+	/// Net revenue attributed with the linear model: equal shares for every touchpoint of an order (PM3).
+	measure 'Attributed revenue linear' =
+			SUMX (
+			    OrderTouchpoints,
+			    OrderTouchpoints[weight_linear] * OrderTouchpoints[order_net_revenue]
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: ea021bb2-0229-4f58-9076-0022d6fed320
+
+	/// Net revenue attributed with the position-based model: 40% first, 40% last, 20% shared by the touchpoints in between (PM3).
+	measure 'Attributed revenue position based' =
+			SUMX (
+			    OrderTouchpoints,
+			    OrderTouchpoints[weight_position_based] * OrderTouchpoints[order_net_revenue]
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: 69ca9bb8-fdc2-4150-a92d-1143178210fd
+
+	/// Orders attributed with the first-click model: the sum of the weights, so an order shared by two channels counts half for each (PM3).
+	measure 'Attributed orders first click' = SUM ( OrderTouchpoints[weight_first_click] )
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: 102a6f65-6ba4-4126-8d73-f66cc32be40b
+
+	/// Orders attributed with the last-click model (PM3).
+	measure 'Attributed orders last click' = SUM ( OrderTouchpoints[weight_last_click] )
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: 97ce09d7-4b39-4554-83c2-b820ee7f3582
+
+	/// Orders attributed with the linear model (PM3).
+	measure 'Attributed orders linear' = SUM ( OrderTouchpoints[weight_linear] )
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: ed511303-b064-4405-a3b3-fbe6b26c21cb
+
+	/// Orders attributed with the position-based model (PM3).
+	measure 'Attributed orders position based' = SUM ( OrderTouchpoints[weight_position_based] )
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: de58cb54-45fd-4746-9e8d-78c153efe614
+
+	/// Orders per channel by discount code only: influencer and affiliate codes (PM7). Compare with 'Orders by last click'.
+	measure 'Orders by discount code' =
+			CALCULATE (
+			    [Orders],
+			    USERELATIONSHIP ( Orders[code_channel_key], Channel[channel_key] )
+			)
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: 2900d060-b547-4a1b-9a58-8fa52c057ff8
+
+	/// Orders per channel by the last non-direct GA4 click only, ignoring discount codes (PM7).
+	measure 'Orders by last click' =
+			CALCULATE (
+			    [Orders],
+			    USERELATIONSHIP ( Orders[last_click_channel_key], Channel[channel_key] )
+			)
+		formatString: #,0
+		displayFolder: Attribution
+		lineageTag: 76780c36-6146-48e3-942d-8c5032debb22
+
+	/// Net revenue per channel by discount code only (PM7).
+	measure 'Net revenue by discount code' =
+			CALCULATE (
+			    [Net revenue],
+			    USERELATIONSHIP ( Orders[code_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: 43dc1e47-61e2-4271-8f3a-0c995cba003a
+
+	/// Net revenue per channel by the last non-direct GA4 click only (PM7).
+	measure 'Net revenue by last click' =
+			CALCULATE (
+			    [Net revenue],
+			    USERELATIONSHIP ( Orders[last_click_channel_key], Channel[channel_key] )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Attribution
+		lineageTag: 9e153523-c39a-4b36-ba93-8899a5bdd3c4
+
+	/// Share of orders that GA4 recorded as a purchase (D2). The rest were placed without analytics consent.
+	measure 'Orders tracked in GA4 %' =
+			DIVIDE (
+			    CALCULATE ( [Orders], KEEPFILTERS ( Orders[is_tracked_in_ga4] = TRUE ) ),
+			    [Orders]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Attribution\Journeys
+		lineageTag: e4137cd2-e651-458f-8bbf-b977bc8ecdce
+
+	/// Share of orders with at least one GA4 session in their journey (D2).
+	measure 'Orders with a journey %' =
+			DIVIDE (
+			    CALCULATE ( [Orders], KEEPFILTERS ( Orders[sessions_in_journey] > 0 ) ),
+			    [Orders]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Attribution\Journeys
+		lineageTag: bcf13b81-c1a9-4ebc-a7f2-ec6e55dd29fa
+
+	/// Average number of GA4 sessions before an order, for orders with a journey (PM4). Split first and repeat orders with Orders[is_new_customer_order].
+	measure 'Average sessions per journey' =
+			CALCULATE (
+			    AVERAGE ( Orders[sessions_in_journey] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE ),
+			    KEEPFILTERS ( Orders[sessions_in_journey] > 0 )
+			)
+		formatString: #,0.00
+		displayFolder: Attribution\Journeys
+		lineageTag: 817943c7-1efa-480c-9e3e-8e55d9854eed
+
+	/// Average number of different channels in the journey before an order, for orders with a journey (PM4).
+	measure 'Average channels per journey' =
+			CALCULATE (
+			    AVERAGE ( Orders[channels_in_journey] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE ),
+			    KEEPFILTERS ( Orders[sessions_in_journey] > 0 )
+			)
+		formatString: #,0.00
+		displayFolder: Attribution\Journeys
+		lineageTag: 7ba364a9-8221-492d-824d-c5baa94a2652
+
+	/// Average number of days from the first session of a journey to the order (PM4). Filtered on a channel, it covers the journeys that started with that channel.
+	measure 'Average journey days' =
+			CALCULATE (
+			    AVERAGE ( OrderTouchpoints[days_before_order] ),
+			    KEEPFILTERS ( OrderTouchpoints[touchpoint_type] = "session" ),
+			    KEEPFILTERS ( OrderTouchpoints[touchpoint_number] = 1 )
+			)
+		formatString: #,0.0
+		displayFolder: Attribution\Journeys
+		lineageTag: 8562245c-7e0b-44b1-bd3f-e37050358113
+
+	/// Website sessions recorded by GA4 (visitors who accepted analytics cookies only).
+	measure Sessions = SUM ( WebTraffic[sessions] )
+		formatString: #,0
+		displayFolder: Web traffic
+		lineageTag: a9d36179-aa18-463a-bbd4-429d0974d456
+
+	/// New users as GA4 reports them per day.
+	measure 'New users' = SUM ( WebTraffic[new_users] )
+		formatString: #,0
+		displayFolder: Web traffic
+		lineageTag: 3c3cfe32-9dc4-459f-8668-5f6a6b5246de
+
+	/// Sessions that GA4 counts as engaged.
+	measure 'Engaged sessions' = SUM ( WebTraffic[engaged_sessions] )
+		formatString: #,0
+		displayFolder: Web traffic
+		lineageTag: ea36f3dc-19ea-4f2a-9f29-fa73cad6b795
+
+	/// Share of sessions that were engaged.
+	measure 'Engagement rate' = DIVIDE ( [Engaged sessions], [Sessions] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Web traffic
+		lineageTag: 35198659-29d6-4eea-af5b-f9f256010aa4
+
+	/// Add-to-cart events per session. GA4 counts events, so a session with two add-to-carts counts twice.
+	measure 'Add-to-cart rate' = DIVIDE ( SUM ( WebTraffic[add_to_carts] ), [Sessions] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Web traffic
+		lineageTag: 87e30ca9-f0b4-4a6d-9c66-5bc82de7629f
+
+	/// Purchases recorded by GA4, purchases sent twice counted once (GA-05). Lower than Orders because GA4 only sees visitors with cookie consent.
+	measure 'GA4 purchases' = SUM ( WebTraffic[purchases] )
+		formatString: #,0
+		displayFolder: Web traffic
+		lineageTag: f571e0ed-caee-4080-a943-bb5cd490ebcf
+
+	/// Purchase value recorded by GA4.
+	measure 'GA4 purchase value' = SUM ( WebTraffic[purchase_value] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Web traffic
+		lineageTag: 33c769c6-d636-4073-919f-23c863f77f63
+
+	/// GA4 purchases / sessions, for visitors from the five shipping countries only (PM10, GA-04).
+	measure 'Conversion rate' =
+			CALCULATE (
+			    DIVIDE ( [GA4 purchases], [Sessions] ),
+			    KEEPFILTERS ( WebTraffic[is_shipping_country] = TRUE )
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Web traffic
+		lineageTag: 9eb47abc-d6df-4382-802a-eae66fb64023
+
+	/// How much fewer purchases GA4 records than the shop has orders: (GA4 purchases - orders) / orders (D1).
+	measure 'GA4 purchases vs orders %' = DIVIDE ( [GA4 purchases] - [Orders], [Orders] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Web traffic
+		lineageTag: eec1e98d-74f1-46ea-8117-530399e48b6c
+
+	/// Emails sent, by send date.
+	measure Sends = COUNTROWS ( EmailSends )
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 6fa97db8-d0df-4c86-b81a-410e7abe9506
+
+	/// Sends that did not bounce.
+	measure 'Delivered sends' =
+			CALCULATE (
+			    COUNTROWS ( EmailSends ),
+			    KEEPFILTERS ( EmailSends[is_delivered] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 231b056a-247d-49d2-8f46-7d0c95fabc61
+
+	/// Delivered sends / sends (E2).
+	measure 'Delivery rate' = DIVIDE ( [Delivered sends], [Sends] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: 19861e82-14a0-4a74-b801-7a4f32e9342b
+
+	/// Sends that bounced (E1).
+	measure 'Bounced sends' =
+			CALCULATE (
+			    COUNTROWS ( EmailSends ),
+			    KEEPFILTERS ( EmailSends[is_bounced] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 705b6b2d-1a89-4597-ba24-f41eb1dea364
+
+	/// Bounced sends / sends.
+	measure 'Bounce rate' = DIVIDE ( [Bounced sends], [Sends] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: 48ede463-a7f3-4fdf-a8ba-265069c4fd06
+
+	/// Sends that were opened at least once.
+	measure 'Opened sends' =
+			CALCULATE (
+			    COUNTROWS ( EmailSends ),
+			    KEEPFILTERS ( EmailSends[is_opened] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 31d4d5cc-f3dd-4625-926a-7e8109117d2b
+
+	/// Opened sends / delivered sends (E2). Inflated by automatic opens of iCloud addresses: see 'Open rate excl. iCloud'.
+	measure 'Open rate' = DIVIDE ( [Opened sends], [Delivered sends] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: b84c4da8-b263-44d7-9edc-48066101b1f4
+
+	/// The open rate without iCloud addresses, whose opens are mostly automatic (E6, MC-06).
+	measure 'Open rate excl. iCloud' =
+			CALCULATE (
+			    [Open rate],
+			    KEEPFILTERS ( EmailSends[is_icloud_address] = FALSE )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: 2c553cf5-2965-467c-8690-eebed01ca94a
+
+	/// Share of the opened sends that went to an iCloud address (E6).
+	measure 'Opens from iCloud %' =
+			DIVIDE (
+			    CALCULATE ( [Opened sends], KEEPFILTERS ( EmailSends[is_icloud_address] = TRUE ) ),
+			    [Opened sends]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: e3587d75-0ea0-4a0b-9632-0c876038164d
+
+	/// Sends with at least one click.
+	measure 'Clicked sends' =
+			CALCULATE (
+			    COUNTROWS ( EmailSends ),
+			    KEEPFILTERS ( EmailSends[is_clicked] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: e47fdbc9-d157-438d-8d3e-b945a5f33211
+
+	/// Clicked sends / delivered sends (E2). More reliable than the open rate.
+	measure 'Click rate' = DIVIDE ( [Clicked sends], [Delivered sends] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: 0af0379c-3c33-448d-a3bb-d58f8299f7e7
+
+	/// Clicked sends / opened sends.
+	measure 'Click-to-open rate' = DIVIDE ( [Clicked sends], [Opened sends] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email
+		lineageTag: 03e80faa-a94a-4fed-aff6-51da4aab973e
+
+	/// Sends from which the subscriber unsubscribed.
+	measure 'Unsubscribed sends' =
+			CALCULATE (
+			    COUNTROWS ( EmailSends ),
+			    KEEPFILTERS ( EmailSends[is_unsubscribed] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 401a4f4b-bedb-4354-8370-f76d89860907
+
+	/// Unsubscribed sends / delivered sends (E2).
+	measure 'Unsubscribe rate' = DIVIDE ( [Unsubscribed sends], [Delivered sends] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Email
+		lineageTag: 3eff34a3-b43a-44ed-8160-2f09d11d0d7a
+
+	/// Orders that belong to an email: the customer clicked in the send at most 72 hours before ordering (E3). Dated by the send, not by the order.
+	measure 'Email orders' = SUM ( EmailSends[attributed_orders] )
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: a5feeece-4d4d-43b8-9946-9b1d6d6a88fc
+
+	/// First orders that belong to an email (E3).
+	measure 'Email new customers' = SUM ( EmailSends[attributed_new_customer_orders] )
+		formatString: #,0
+		displayFolder: Email
+		lineageTag: 3da79fd8-0b86-47ec-851e-0011bfca343a
+
+	/// Net revenue of the orders that belong to an email (E3). Dated by the send.
+	measure 'Email revenue' = SUM ( EmailSends[attributed_net_revenue] )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Email
+		lineageTag: 4eb28255-bc54-4cec-a91a-320b8c0de20b
+
+	/// Email revenue per email sent (E3, E5).
+	measure 'Email revenue per send' = DIVIDE ( [Email revenue], [Sends] )
+		formatString: € #,0.00;-€ #,0.00;€ #,0.00
+		displayFolder: Email
+		lineageTag: ef2b39c0-c0c5-4cc9-b8b9-0be452e23ef5
+
+	/// Sends in the hour and weekday on EmailHourOfWeek, by the time they were sent (E8).
+	measure 'Sends by send time' =
+			CALCULATE (
+			    [Sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 0cc61778-b4ff-4d05-bdda-4cbdb0457beb
+
+	/// Open rate of the sends sent in the hour and weekday on EmailHourOfWeek (E8). Inflated by iCloud addresses like the open rate: prefer the click rate.
+	measure 'Open rate by send time' =
+			CALCULATE (
+			    [Open rate],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 53c077ad-5f3c-4566-89c8-2c490cbc20b9
+
+	/// Click rate of the sends sent in the hour and weekday on EmailHourOfWeek: which send time works best (E8).
+	measure 'Click rate by send time' =
+			CALCULATE (
+			    [Click rate],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: e55b502a-0033-448b-9443-e28fff607532
+
+	/// Opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8). Opens bunch up right after the send, and iCloud opens are mostly automatic: filter EmailSends[is_icloud_address] = FALSE.
+	measure 'Opened sends by open time' =
+			CALCULATE (
+			    [Opened sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[first_opened_hour],
+			        EmailSends[first_opened_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 7e1c7642-295a-411a-b6ff-d7c9f42296f4
+
+	/// Share of all opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8).
+	measure 'Opened sends by open time %' =
+			DIVIDE (
+			    [Opened sends by open time],
+			    CALCULATE ( [Opened sends by open time], REMOVEFILTERS ( EmailHourOfWeek ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 711699a4-1f1e-4bc2-b432-b2097f054c28
+
+	/// Clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek: when people act on an email (E8).
+	measure 'Clicked sends by click time' =
+			CALCULATE (
+			    [Clicked sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[first_clicked_hour],
+			        EmailSends[first_clicked_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 320131b9-c59e-447f-8eb8-8c975582890f
+
+	/// Share of all clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek (E8).
+	measure 'Clicked sends by click time %' =
+			DIVIDE (
+			    [Clicked sends by click time],
+			    CALCULATE ( [Clicked sends by click time], REMOVEFILTERS ( EmailHourOfWeek ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 28efedb0-cb1e-4db7-97fd-1131e232d08e
+
+	/// People on the email list at the end of the last day of the period: joined before it, not unsubscribed or undeliverable before it (E1). A semi-additive snapshot.
+	measure Subscribers =
+			VAR LastDataDate = [Last data date]
+			VAR EndDate = MIN ( MAX ( 'Date'[date] ), LastDataDate )
+			RETURN
+			    IF (
+			        MIN ( 'Date'[date] ) <= LastDataDate,
+			        CALCULATE (
+			            DISTINCTCOUNT ( Subscriber[person_key] ),
+			            KEEPFILTERS (
+			                FILTER (
+			                    ALL ( Subscriber[joined_date], Subscriber[unsubscribed_date], Subscriber[undeliverable_date] ),
+			                    Subscriber[joined_date] <= EndDate
+			                        && ( ISBLANK ( Subscriber[unsubscribed_date] ) || Subscriber[unsubscribed_date] > EndDate )
+			                        && ( ISBLANK ( Subscriber[undeliverable_date] ) || Subscriber[undeliverable_date] > EndDate )
+			                )
+			            )
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Email\Subscribers
+		lineageTag: 29d2b5c8-cdb4-4538-9f66-ca9548708589
+
+	/// People who joined the email list in the period (E1).
+	measure 'New subscribers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( Subscriber[person_key] ),
+			    KEEPFILTERS ( NOT ISBLANK ( Subscriber[joined_date] ) ),
+			    USERELATIONSHIP ( Subscriber[joined_date], 'Date'[date] )
+			)
+		formatString: #,0
+		displayFolder: Email\Subscribers
+		lineageTag: 5e53a040-b1a9-4a7a-a671-03257ed4eff4
+
+	/// People who unsubscribed in the period (E1).
+	measure Unsubscribes =
+			CALCULATE (
+			    DISTINCTCOUNT ( Subscriber[person_key] ),
+			    KEEPFILTERS ( NOT ISBLANK ( Subscriber[unsubscribed_date] ) ),
+			    USERELATIONSHIP ( Subscriber[unsubscribed_date], 'Date'[date] )
+			)
+		formatString: #,0
+		displayFolder: Email\Subscribers
+		lineageTag: c19cc836-7388-4ff9-877c-be7c56168a04
+
+	/// People whose address became undeliverable in the period, after bouncing (E1).
+	measure 'Undeliverable subscribers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( Subscriber[person_key] ),
+			    KEEPFILTERS ( NOT ISBLANK ( Subscriber[undeliverable_date] ) ),
+			    TREATAS ( VALUES ( 'Date'[date] ), Subscriber[undeliverable_date] )
+			)
+		formatString: #,0
+		displayFolder: Email\Subscribers
+		lineageTag: b1bed4ec-39c8-426f-9f1c-0929cc5acb8a
+
+	/// New subscribers minus unsubscribes and undeliverable subscribers (E1).
+	measure 'Net subscriber growth' = [New subscribers] - [Unsubscribes] - [Undeliverable subscribers]
+		formatString: #,0;-#,0;0
+		displayFolder: Email\Subscribers
+		lineageTag: bffbc0f5-6e52-4e5c-9b55-1ed16d4891a8
+
+	/// Items sold on order lines that were not cancelled.
+	measure 'Items sold' =
+			CALCULATE (
+			    SUM ( OrderLines[quantity] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Products and returns
+		lineageTag: 7ad67821-4f92-4bb7-920f-ad860d441adf
+
+	/// Line revenue after line discounts, incl. VAT, before refunds and without shipping (C4).
+	measure 'Product sales' =
+			CALCULATE (
+			    SUM ( OrderLines[net_amount] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Products and returns
+		lineageTag: 76b88dda-452b-47f9-8c80-4746611a51f9
+
+	/// Line revenue at the price at the time of sale (quantity x unit price), before discounts, without gift cards. The base of the price effect (F5).
+	measure 'Product sales before discounts' =
+			CALCULATE (
+			    SUM ( OrderLines[gross_amount] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			    KEEPFILTERS ( OrderLines[is_gift_card] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Products and returns
+		lineageTag: a7a84fd2-dcdd-4261-afd5-7844894c35e0
+
+	/// Line discounts as a share of product sales before discounts, without gift cards (C7).
+	measure 'Product discount rate' =
+			DIVIDE (
+			    CALCULATE (
+			        SUM ( OrderLines[discount_amount] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        KEEPFILTERS ( OrderLines[is_gift_card] = FALSE )
+			    ),
+			    [Product sales before discounts]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns
+		lineageTag: 507db0e2-e012-47c1-b209-33cc937d8076
+
+	/// Product margin: line revenue excl. VAT minus refunds excl. VAT minus the purchase cost of the items that did not go back into stock (C6, F2). No shipping, no gift cards; lines without a known cost have no margin.
+	measure 'Product margin' =
+			CALCULATE (
+			    SUM ( OrderLines[gross_margin] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Products and returns
+		lineageTag: d04509bc-03e0-49fc-b0fe-f7f34171bba7
+
+	/// Product margin as a share of the line revenue excl. VAT after refunds, for the lines that have a margin (C6).
+	measure 'Product margin %' =
+			VAR RevenueWithKnownCost =
+			    CALCULATE (
+			        SUM ( OrderLines[net_amount_excl_vat] ) - SUM ( OrderLines[refund_amount_excl_vat] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        KEEPFILTERS ( OrderLines[is_gift_card] = FALSE ),
+			        KEEPFILTERS ( NOT ISBLANK ( OrderLines[unit_cost] ) )
+			    )
+			RETURN
+			    DIVIDE ( [Product margin], RevenueWithKnownCost )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns
+		lineageTag: 7225f4c7-3b0e-480f-817f-304d8d79d3d3
+
+	/// Items refunded after a return, by order date.
+	measure 'Returned items' =
+			CALCULATE (
+			    SUM ( OrderLines[returned_quantity] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Products and returns
+		lineageTag: 46989797-3d91-4342-8624-4309de917f4b
+
+	/// Returned items / items sold (C5).
+	measure 'Return rate' = DIVIDE ( [Returned items], [Items sold] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns
+		lineageTag: 8607cfa8-5f7c-4dbd-9711-a3158f267605
+
+	/// Return requests, refunded or not, by order date. Split by Returns[reason] and Returns[status] (C5).
+	measure 'Return requests' = COUNTROWS ( Returns )
+		formatString: #,0
+		displayFolder: Products and returns
+		lineageTag: c26b12d9-b493-4db6-b513-076899a09642
+
+	/// Return requests by the date they were requested instead of the order date.
+	measure 'Return requests by request date' =
+			CALCULATE (
+			    COUNTROWS ( Returns ),
+			    USERELATIONSHIP ( Returns[requested_date], 'Date'[date] )
+			)
+		formatString: #,0
+		displayFolder: Products and returns
+		lineageTag: e4496489-cf05-4c41-8599-ccb4b3e45923
+
+	/// Orders with the same product in more than one size or colour (C5).
+	measure 'Multi-size orders' =
+			CALCULATE (
+			    DISTINCTCOUNT ( OrderLines[order_id] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			    KEEPFILTERS ( OrderLines[is_multi_variant_order] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Products and returns
+		lineageTag: e1e27ef0-cb06-45b1-8bdc-530778a917d1
+
+	/// Share of multi-size orders in which at least one of those sizes was returned: ordered two sizes, sent one back (C5).
+	measure 'Multi-size orders with a return %' =
+			DIVIDE (
+			    CALCULATE ( [Multi-size orders], KEEPFILTERS ( OrderLines[returned_quantity] > 0 ) ),
+			    [Multi-size orders]
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns
+		lineageTag: 54c78daf-6578-4c09-94ed-07ed1034db71
+
+	/// Orders that contain at least one of the products on Product, not cancelled (C4).
+	measure 'Orders with the product' =
+			CALCULATE (
+			    DISTINCTCOUNT ( OrderLines[order_id] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Products and returns\Basket
+		lineageTag: 05da9353-770a-4eac-97a2-5c0e44d7cbf2
+
+	/// Orders that contain a product on Product and a different product on BasketProduct (C4). A product is never counted as bought with itself.
+	measure 'Orders with both products' =
+			VAR OrdersWithProduct =
+			    CALCULATETABLE (
+			        VALUES ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			    )
+			VAR OtherProducts =
+			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
+			VAR OrdersWithOther =
+			    CALCULATETABLE (
+			        VALUES ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product ),
+			        TREATAS ( OtherProducts, OrderLines[product_id] )
+			    )
+			RETURN
+			    COUNTROWS ( INTERSECT ( OrdersWithProduct, OrdersWithOther ) )
+		formatString: #,0
+		displayFolder: Products and returns\Basket
+		lineageTag: ab0e9826-6954-4a45-bab3-267fb5961bde
+
+	/// Share of the orders with the product on Product that also contain the product on BasketProduct (C4).
+	measure 'Basket attach rate' = DIVIDE ( [Orders with both products], [Orders with the product] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns\Basket
+		lineageTag: bde935d1-f6d0-4b40-9c00-4d48a5e04f18
+
+	/// How much more often the product on BasketProduct is in an order with the product on Product than in any order (C4). Above 1: bought together more often than by chance.
+	measure 'Basket lift' =
+			VAR OtherProducts =
+			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
+			VAR OrdersWithOther =
+			    CALCULATE (
+			        DISTINCTCOUNT ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product ),
+			        TREATAS ( OtherProducts, OrderLines[product_id] )
+			    )
+			VAR AllOrders =
+			    CALCULATE (
+			        DISTINCTCOUNT ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product )
+			    )
+			RETURN
+			    DIVIDE ( [Basket attach rate], DIVIDE ( OrdersWithOther, AllOrders ) )
+		formatString: #,0.00
+		displayFolder: Products and returns\Basket
+		lineageTag: c89ffb06-3869-4dbb-85cb-3e4764fe7387
+
+	/// Net revenue without VAT: merchandise and shipping fee excl. VAT, minus refunds excl. VAT. Gift cards are left out (F2).
+	measure 'Net revenue excl. VAT' =
+			CALCULATE (
+			    SUM ( Orders[merchandise_excl_vat] )
+			        + SUM ( Orders[shipping_fee_excl_vat] )
+			        - SUM ( Orders[refund_amount_excl_vat] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: ef9c5603-f7ae-4aa0-8535-f3bfd6300b10
+
+	/// Gross margin BEFORE shipping costs: product margin plus the shipping fee charged, excl. VAT, after discounts and refunds (F2). What the carrier costs is not in any source.
+	measure 'Gross margin' =
+			CALCULATE (
+			    SUM ( Orders[gross_margin_before_shipping_cost] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: cc53e46c-f74d-4662-bb01-749e506face7
+
+	/// Gross margin as a share of net revenue excl. VAT, for orders where the cost of every item is known (F2).
+	measure 'Gross margin %' =
+			DIVIDE (
+			    CALCULATE ( [Gross margin], KEEPFILTERS ( Orders[has_unknown_cost] = FALSE ) ),
+			    CALCULATE ( [Net revenue excl. VAT], KEEPFILTERS ( Orders[has_unknown_cost] = FALSE ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Finance
+		lineageTag: f9072759-120e-496e-9aa2-eedc0fab6388
+
+	/// Order subtotal before discounts, incl. VAT, without shipping.
+	measure 'Gross sales' =
+			CALCULATE (
+			    SUM ( Orders[gross_amount] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: 6175dc58-08a6-4369-8b53-48adc714cf68
+
+	/// All discounts given, incl. VAT: automatic promotions and codes (F3). Split by Orders[discount_type].
+	measure Discounts =
+			CALCULATE (
+			    SUM ( Orders[discount_amount] ),
+			    KEEPFILTERS ( Orders[is_cancelled] = FALSE )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: b4e767b2-efac-45e9-9d8b-b1f211e54e38
+
+	/// Discounts as a share of gross sales (F3).
+	measure 'Discount rate' = DIVIDE ( [Discounts], [Gross sales] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Finance
+		lineageTag: 8fe1396d-958e-4f20-8cac-47bdb4102e19
+
+	/// Orders with a discount: a code or an automatic promotion (F3).
+	measure 'Orders with discount' =
+			CALCULATE (
+			    [Orders],
+			    KEEPFILTERS ( NOT ISBLANK ( Orders[discount_type] ) )
+			)
+		formatString: #,0
+		displayFolder: Finance
+		lineageTag: 21f9d2e5-5846-4ab2-bf56-c1f6422d3413
+
+	/// Money refunded, in the month the returned parcel was received and refunded (F4). 'Refunds' shows the same money in the month of the order.
+	measure 'Refunds by refund date' =
+			CALCULATE (
+			    SUM ( Returns[refund_amount] ),
+			    USERELATIONSHIP ( Returns[received_date], 'Date'[date] )
+			)
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: cfe61e98-bf48-4c56-a66c-9b875558fa4e
+
+	/// Average number of days from the order to the refund, for refunded returns (F4).
+	measure 'Average days to refund' =
+			CALCULATE (
+			    AVERAGE ( Returns[days_order_to_refund] ),
+			    KEEPFILTERS ( Returns[status] = "refunded" )
+			)
+		formatString: #,0.0
+		displayFolder: Finance
+		lineageTag: 7c385a87-922d-4b7c-b1b5-3b0b823de2f5
+
+	/// The part of the growth in product sales before discounts compared with the same period a year earlier that comes from higher prices: per variant, items sold now x (price now - price then) (F5). Blank when the year before has no data for every day.
+	measure 'Price effect' =
+			VAR CurrentDates =
+			    CALCULATETABLE ( VALUES ( 'Date'[date] ), 'Date'[is_in_data_period] = TRUE )
+			VAR PreviousDates =
+			    CALCULATETABLE ( DATEADD ( 'Date'[date], -1, YEAR ), CurrentDates )
+			VAR PreviousDays = COUNTROWS ( PreviousDates )
+			VAR PreviousDaysWithData =
+			    CALCULATE ( COUNTROWS ( 'Date' ), PreviousDates, 'Date'[is_in_data_period] = TRUE )
+			VAR Effect =
+			    SUMX (
+			        VALUES ( Product[variant_id] ),
+			        VAR Quantity = [Items sold]
+			        VAR PreviousQuantity = CALCULATE ( [Items sold], PreviousDates )
+			        VAR Price = DIVIDE ( [Product sales before discounts], Quantity )
+			        VAR PreviousPrice =
+			            DIVIDE ( CALCULATE ( [Product sales before discounts], PreviousDates ), PreviousQuantity )
+			        RETURN
+			            IF ( Quantity > 0 && PreviousQuantity > 0, Quantity * ( Price - PreviousPrice ) )
+			    )
+			RETURN
+			    IF ( PreviousDays > 0 && PreviousDaysWithData = PreviousDays, Effect )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: 242b1f5b-ee1d-4758-b5c8-baaaef355160
+
+	/// The rest of the growth in product sales before discounts compared with a year earlier: more items, other products (F5). Price effect + volume and mix effect = the growth.
+	measure 'Volume and mix effect' =
+			VAR CurrentDates =
+			    CALCULATETABLE ( VALUES ( 'Date'[date] ), 'Date'[is_in_data_period] = TRUE )
+			VAR PreviousDates =
+			    CALCULATETABLE ( DATEADD ( 'Date'[date], -1, YEAR ), CurrentDates )
+			VAR Growth =
+			    [Product sales before discounts]
+			        - CALCULATE ( [Product sales before discounts], PreviousDates )
+			VAR PriceEffect = [Price effect]
+			RETURN
+			    IF ( NOT ISBLANK ( PriceEffect ), Growth - PriceEffect )
+		formatString: € #,0;-€ #,0;€ #,0
+		displayFolder: Finance
+		lineageTag: cff0cfd2-a2da-4f7a-99f4-19276584165b
+
+	/// The last day with data (31/10/2026 in this data set). Used by the snapshot and cohort measures.
+	measure 'Last data date' =
+			CALCULATE (
+			    MAX ( 'Date'[date] ),
+			    REMOVEFILTERS ( 'Date' ),
+			    'Date'[is_in_data_period] = TRUE
+			)
+		formatString: Short Date
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 9bbdd742-7d28-4128-b8ea-c34c5ced01d8
+
+	column placeholder
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: abafa853-4165-4f88-9641-8683ca60c7c7
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [placeholder]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "placeholder", 0 )
+
+

@@ -5,6 +5,9 @@
       is_icloud_address  opens of these addresses are mostly automatic (MC-06): report open rates with
                          and without them, and prefer clicks
       first_opened_at_local, first_clicked_at_local  for the time of day and weekday (E8)
+      *_hour, *_weekday  hour (0-23) and ISO weekday (1 = Monday) of the send, the first open and the
+                         first click, so the report can group by them (E8). Opens bunch up at the send
+                         time, so compare the send time with the open rate as well.
 
     Email revenue (E3): an order belongs to the send in which the customer last clicked, when that
     click was at most 72 hours before the order. Every order belongs to at most one send.
@@ -74,6 +77,8 @@ SELECT
     sub.person_key,
     s.sent_date,
     s.sent_at_local,
+    extract(hour FROM s.sent_at_local)::integer     AS sent_hour,
+    extract(isodow FROM s.sent_at_local)::integer   AS sent_weekday,
     s.is_icloud_address,
     b.send_key IS NULL                              AS is_delivered,
     b.send_key IS NOT NULL                          AS is_bounced,
@@ -81,9 +86,13 @@ SELECT
     coalesce(o.opens, 0)                            AS opens,
     o.send_key IS NOT NULL                          AS is_opened,
     o.first_opened_at_local,
+    extract(hour FROM o.first_opened_at_local)::integer   AS first_opened_hour,
+    extract(isodow FROM o.first_opened_at_local)::integer AS first_opened_weekday,
     coalesce(c.clicks, 0)                           AS clicks,
     c.send_key IS NOT NULL                          AS is_clicked,
     c.first_clicked_at_local,
+    extract(hour FROM c.first_clicked_at_local)::integer   AS first_clicked_hour,
+    extract(isodow FROM c.first_clicked_at_local)::integer AS first_clicked_weekday,
     u.send_key IS NOT NULL                          AS is_unsubscribed,
     coalesce(e.attributed_orders, 0)                AS attributed_orders,
     coalesce(e.attributed_new_customer_orders, 0)   AS attributed_new_customer_orders,

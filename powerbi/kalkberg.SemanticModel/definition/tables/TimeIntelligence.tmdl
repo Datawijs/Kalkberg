@@ -1,0 +1,96 @@
+/// Compares any measure with the same period a year earlier. A previous period only counts when it has data for every day, so a year is never compared with a partial year.
+table TimeIntelligence
+	lineageTag: b2b7316f-625e-4225-bbe1-cb5129041a86
+
+	calculationGroup
+		precedence: 10
+
+		/// The measure as it is.
+		calculationItem Current = SELECTEDMEASURE ()
+
+		/// The same dates one year earlier. Blank when not every one of those dates lies within the data period.
+		calculationItem PY =
+				VAR CurrentDates =
+				    CALCULATETABLE ( VALUES ( 'Date'[date] ), 'Date'[is_in_data_period] = TRUE )
+				VAR PreviousDates =
+				    CALCULATETABLE ( DATEADD ( 'Date'[date], -1, YEAR ), CurrentDates )
+				VAR PreviousDays = COUNTROWS ( PreviousDates )
+				VAR PreviousDaysWithData =
+				    CALCULATE ( COUNTROWS ( 'Date' ), PreviousDates, 'Date'[is_in_data_period] = TRUE )
+				RETURN
+				    IF (
+				        PreviousDays > 0 && PreviousDaysWithData = PreviousDays,
+				        CALCULATE ( SELECTEDMEASURE (), PreviousDates )
+				    )
+
+		/// Current minus PY. Blank when either is blank.
+		calculationItem YoY =
+				VAR CurrentValue = SELECTEDMEASURE ()
+				VAR PreviousValue = CALCULATE ( SELECTEDMEASURE (), TimeIntelligence[calculation] = "PY" )
+				RETURN
+				    IF ( NOT ISBLANK ( CurrentValue ) && NOT ISBLANK ( PreviousValue ), CurrentValue - PreviousValue )
+
+		/// (Current - PY) / PY.
+		calculationItem 'YoY %' =
+				VAR CurrentValue = SELECTEDMEASURE ()
+				VAR PreviousValue = CALCULATE ( SELECTEDMEASURE (), TimeIntelligence[calculation] = "PY" )
+				RETURN
+				    IF ( NOT ISBLANK ( CurrentValue ), DIVIDE ( CurrentValue - PreviousValue, PreviousValue ) )
+
+			formatStringDefinition = "+0.0%;-0.0%;0.0%"
+
+		/// From 1 January to the last day of the period, within the data period.
+		calculationItem YTD =
+				VAR YtdDates =
+				    CALCULATETABLE ( DATESYTD ( 'Date'[date] ), 'Date'[is_in_data_period] = TRUE )
+				RETURN
+				    IF ( NOT ISEMPTY ( YtdDates ), CALCULATE ( SELECTEDMEASURE (), YtdDates ) )
+
+		/// YTD of the same dates one year earlier. Blank when not every one of those dates lies within the data period.
+		calculationItem 'PY YTD' =
+				VAR YtdDates =
+				    CALCULATETABLE ( DATESYTD ( 'Date'[date] ), 'Date'[is_in_data_period] = TRUE )
+				VAR CurrentDates =
+				    CALCULATETABLE ( VALUES ( 'Date'[date] ), YtdDates, 'Date'[is_in_data_period] = TRUE )
+				VAR PreviousDates =
+				    CALCULATETABLE ( DATEADD ( 'Date'[date], -1, YEAR ), CurrentDates )
+				VAR PreviousDays = COUNTROWS ( PreviousDates )
+				VAR PreviousDaysWithData =
+				    CALCULATE ( COUNTROWS ( 'Date' ), PreviousDates, 'Date'[is_in_data_period] = TRUE )
+				RETURN
+				    IF (
+				        PreviousDays > 0 && PreviousDaysWithData = PreviousDays,
+				        CALCULATE ( SELECTEDMEASURE (), PreviousDates )
+				    )
+
+		/// (YTD - PY YTD) / PY YTD.
+		calculationItem 'YTD YoY %' =
+				VAR CurrentValue = CALCULATE ( SELECTEDMEASURE (), TimeIntelligence[calculation] = "YTD" )
+				VAR PreviousValue = CALCULATE ( SELECTEDMEASURE (), TimeIntelligence[calculation] = "PY YTD" )
+				RETURN
+				    IF ( NOT ISBLANK ( CurrentValue ), DIVIDE ( CurrentValue - PreviousValue, PreviousValue ) )
+
+			formatStringDefinition = "+0.0%;-0.0%;0.0%"
+
+	column calculation
+		dataType: string
+		lineageTag: eeeeb90b-9b97-4ae0-819c-c3459e88372c
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: ordinal
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordinal
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 8c9333d8-1968-4a9b-b43c-f23e82628298
+		summarizeBy: none
+		sourceColumn: Ordinal
+
+		annotation SummarizationSetBy = User
+
+	partition TimeIntelligence = calculationGroup
+		mode: import
+

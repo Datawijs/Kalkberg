@@ -1,6 +1,7 @@
 model Model
 	culture: en-US
 	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
 	sourceQueryCulture: nl-BE
 	valueFilterBehavior: independent
 	dataAccessOptions
@@ -57,6 +58,11 @@ ref table Returns
 ref table WebTraffic
 ref table Budget
 ref table Targets
+ref table _Measures
+ref table TimeIntelligence
+ref table MonthsSinceFirstOrder
+ref table EmailHourOfWeek
+ref table BasketProduct
 
 ref cultureInfo en-US
 

@@ -292,3 +292,25 @@ models:
       - name: sent_date
         tests:
           - relationships: {arguments: {to: ref('dim_date'), field: date}}
+      - name: sent_hour
+        description: Hour of the send in local time, 0-23 (E8).
+        tests:
+          - not_null
+          - expression_is_true:
+              arguments: {expression: "sent_hour BETWEEN 0 AND 23"}
+      - name: sent_weekday
+        description: ISO weekday of the send in local time, 1 = Monday (E8).
+        tests:
+          - not_null
+          - expression_is_true:
+              arguments: {expression: "sent_weekday BETWEEN 1 AND 7"}
+      - name: first_opened_hour
+        description: Hour of the first open in local time; empty when not opened (E8).
+        tests:
+          - expression_is_true:
+              arguments: {expression: "(first_opened_hour IS NULL) = NOT is_opened"}
+      - name: first_clicked_hour
+        description: Hour of the first click in local time; empty when not clicked (E8).
+        tests:
+          - expression_is_true:
+              arguments: {expression: "(first_clicked_hour IS NULL) = NOT is_clicked"}

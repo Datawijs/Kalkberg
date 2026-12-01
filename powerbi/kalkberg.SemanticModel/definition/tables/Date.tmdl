@@ -116,6 +116,7 @@ table Date
 		lineageTag: de5d05f9-93c7-4258-941b-4796bfcf3e14
 		summarizeBy: none
 		sourceColumn: weekday_name
+		sortByColumn: weekday_number
 
 		annotation SummarizationSetBy = Automatic
 

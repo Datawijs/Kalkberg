@@ -62,7 +62,7 @@ flowchart LR
 | 4 | [Gold: the star schema (dbt)](04-gold.md) | Done |
 | 5 | [Connecting Power BI to the gold layer](05-powerbi-connection.md) | Done |
 | 6 | [The budget medallion in Power Query](06-budget-medallion.md) | Done |
-| 7 | [Semantic model and DAX measures](07-semantic-model.md) | In progress |
+| 7 | [Semantic model and DAX measures](07-semantic-model.md) | Done |
 | 8 | The report | Planned |
 
 ## Decisions

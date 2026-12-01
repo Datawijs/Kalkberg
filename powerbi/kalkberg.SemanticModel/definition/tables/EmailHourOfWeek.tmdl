@@ -1,0 +1,69 @@
+/// The 168 hours of a week (24 hours x 7 weekdays), to group email sends by send time, open time or click time (E8). Not related to any table: the measures in Email\Time of day choose which time of EmailSends it filters.
+table EmailHourOfWeek
+	lineageTag: 5a8ffe4e-c05c-4145-83f2-1419be2bc9cc
+
+	column hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9e362dda-b95c-41ed-b2e7-cf7d5db74c65
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [hour]
+
+		annotation SummarizationSetBy = User
+
+	/// The hour as 00:00 to 23:00.
+	column hour_label
+		dataType: string
+		lineageTag: 4d4410eb-9db1-4184-a2a4-7f3f4543d959
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [hour_label]
+		sortByColumn: hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column weekday_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7897ed46-422b-4ad8-8665-c48b38ffab7c
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [weekday_number]
+
+		annotation SummarizationSetBy = User
+
+	column weekday_name
+		dataType: string
+		lineageTag: 454c101a-6b04-4f4a-9ae6-bfb91d75a0ca
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [weekday_name]
+		sortByColumn: weekday_number
+
+		annotation SummarizationSetBy = Automatic
+
+	partition EmailHourOfWeek = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    CROSSJOIN (
+				        SELECTCOLUMNS ( GENERATESERIES ( 0, 23, 1 ), "hour", [Value] ),
+				        SELECTCOLUMNS ( GENERATESERIES ( 1, 7, 1 ), "weekday_number", [Value] )
+				    ),
+				    "hour_label", FORMAT ( [hour], "00" ) & ":00",
+				    "weekday_name",
+				        SWITCH (
+				            [weekday_number],
+				            1, "Monday",
+				            2, "Tuesday",
+				            3, "Wednesday",
+				            4, "Thursday",
+				            5, "Friday",
+				            6, "Saturday",
+				            7, "Sunday"
+				        )
+				)
+

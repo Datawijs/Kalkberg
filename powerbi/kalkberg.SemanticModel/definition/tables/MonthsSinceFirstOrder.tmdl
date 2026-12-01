@@ -1,0 +1,18 @@
+/// The months 0 to 35 after a customer's first order, for the cohort retention measures (C2). Not related to any table.
+table MonthsSinceFirstOrder
+	lineageTag: 846d40b8-e193-4653-9bea-23c58e744175
+
+	column months_since_first_order
+		dataType: int64
+		formatString: 0
+		lineageTag: f9fa38c9-6e1e-4b8e-85ed-6896ba76879c
+		summarizeBy: none
+		isDataTypeInferred
+		sourceColumn: [months_since_first_order]
+
+		annotation SummarizationSetBy = User
+
+	partition MonthsSinceFirstOrder = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 35, 1 ), "months_since_first_order", [Value] )
+

@@ -38,8 +38,8 @@ table EmailSends
 
 	column sent_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: a55b622c-f062-41eb-8274-b3e0d6b073e6
 		summarizeBy: none
 		sourceColumn: sent_date
@@ -56,28 +56,6 @@ table EmailSends
 		sourceColumn: sent_at_local
 
 		annotation SummarizationSetBy = Automatic
-
-	/// Hour of the send, 0-23 (E8). Used through EmailHourOfWeek.
-	column sent_hour
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: 9aaea8ab-7e25-42b5-9001-085c9e689052
-		summarizeBy: none
-		sourceColumn: sent_hour
-
-		annotation SummarizationSetBy = User
-
-	/// ISO weekday of the send, 1 = Monday (E8). Used through EmailHourOfWeek.
-	column sent_weekday
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: c521591c-6a91-494d-80dd-3b9923604f03
-		summarizeBy: none
-		sourceColumn: sent_weekday
-
-		annotation SummarizationSetBy = User
 
 	column is_icloud_address
 		dataType: boolean
@@ -141,28 +119,6 @@ table EmailSends
 
 		annotation SummarizationSetBy = Automatic
 
-	/// Hour of the first open, 0-23; blank when not opened (E8).
-	column first_opened_hour
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: eead094b-dade-4f67-9811-97119ba48aef
-		summarizeBy: none
-		sourceColumn: first_opened_hour
-
-		annotation SummarizationSetBy = User
-
-	/// ISO weekday of the first open, 1 = Monday (E8).
-	column first_opened_weekday
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: 8d66db85-c2ac-4ecb-80f9-6b89ec1ab6ba
-		summarizeBy: none
-		sourceColumn: first_opened_weekday
-
-		annotation SummarizationSetBy = User
-
 	column clicks
 		dataType: int64
 		formatString: 0
@@ -189,28 +145,6 @@ table EmailSends
 		sourceColumn: first_clicked_at_local
 
 		annotation SummarizationSetBy = Automatic
-
-	/// Hour of the first click, 0-23; blank when not clicked (E8).
-	column first_clicked_hour
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: 4ee1883a-8a01-48b7-8b59-ca316b254209
-		summarizeBy: none
-		sourceColumn: first_clicked_hour
-
-		annotation SummarizationSetBy = User
-
-	/// ISO weekday of the first click, 1 = Monday (E8).
-	column first_clicked_weekday
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: a50594e9-f921-4fe8-8d92-c404624495a3
-		summarizeBy: none
-		sourceColumn: first_clicked_weekday
-
-		annotation SummarizationSetBy = User
 
 	column is_unsubscribed
 		dataType: boolean
@@ -258,6 +192,72 @@ table EmailSends
 		annotation SummarizationSetBy = Automatic
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// Hour of the send, 0-23 (E8). Used through EmailHourOfWeek.
+	column sent_hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9aaea8ab-7e25-42b5-9001-085c9e689052
+		summarizeBy: none
+		sourceColumn: sent_hour
+
+		annotation SummarizationSetBy = User
+
+	/// ISO weekday of the send, 1 = Monday (E8). Used through EmailHourOfWeek.
+	column sent_weekday
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c521591c-6a91-494d-80dd-3b9923604f03
+		summarizeBy: none
+		sourceColumn: sent_weekday
+
+		annotation SummarizationSetBy = User
+
+	/// Hour of the first open, 0-23; blank when not opened (E8).
+	column first_opened_hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eead094b-dade-4f67-9811-97119ba48aef
+		summarizeBy: none
+		sourceColumn: first_opened_hour
+
+		annotation SummarizationSetBy = User
+
+	/// ISO weekday of the first open, 1 = Monday (E8).
+	column first_opened_weekday
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8d66db85-c2ac-4ecb-80f9-6b89ec1ab6ba
+		summarizeBy: none
+		sourceColumn: first_opened_weekday
+
+		annotation SummarizationSetBy = User
+
+	/// Hour of the first click, 0-23; blank when not clicked (E8).
+	column first_clicked_hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4ee1883a-8a01-48b7-8b59-ca316b254209
+		summarizeBy: none
+		sourceColumn: first_clicked_hour
+
+		annotation SummarizationSetBy = User
+
+	/// ISO weekday of the first click, 1 = Monday (E8).
+	column first_clicked_weekday
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a50594e9-f921-4fe8-8d92-c404624495a3
+		summarizeBy: none
+		sourceColumn: first_clicked_weekday
+
+		annotation SummarizationSetBy = User
 
 	partition EmailSends = m
 		mode: import

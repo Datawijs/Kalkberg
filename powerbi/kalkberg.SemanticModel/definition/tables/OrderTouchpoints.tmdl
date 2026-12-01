@@ -80,8 +80,8 @@ table OrderTouchpoints
 
 	column touchpoint_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: c6c23f57-4956-4fd9-9d1b-ea505503152c
 		summarizeBy: none
 		sourceColumn: touchpoint_date
@@ -195,8 +195,8 @@ table OrderTouchpoints
 
 	column order_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: c5ac56fa-03f2-4367-8432-acd27ac218f6
 		summarizeBy: none
 		sourceColumn: order_date

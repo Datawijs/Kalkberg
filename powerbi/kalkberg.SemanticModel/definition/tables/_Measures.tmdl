@@ -947,96 +947,6 @@ table _Measures
 		displayFolder: Email
 		lineageTag: ef2b39c0-c0c5-4cc9-b8b9-0be452e23ef5
 
-	/// Sends in the hour and weekday on EmailHourOfWeek, by the time they were sent (E8).
-	measure 'Sends by send time' =
-			CALCULATE (
-			    [Sends],
-			    TREATAS (
-			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
-			        EmailSends[sent_hour],
-			        EmailSends[sent_weekday]
-			    )
-			)
-		formatString: #,0
-		displayFolder: Email\Time of day
-		lineageTag: 0cc61778-b4ff-4d05-bdda-4cbdb0457beb
-
-	/// Open rate of the sends sent in the hour and weekday on EmailHourOfWeek (E8). Inflated by iCloud addresses like the open rate: prefer the click rate.
-	measure 'Open rate by send time' =
-			CALCULATE (
-			    [Open rate],
-			    TREATAS (
-			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
-			        EmailSends[sent_hour],
-			        EmailSends[sent_weekday]
-			    )
-			)
-		formatString: 0.0%;-0.0%;0.0%
-		displayFolder: Email\Time of day
-		lineageTag: 53c077ad-5f3c-4566-89c8-2c490cbc20b9
-
-	/// Click rate of the sends sent in the hour and weekday on EmailHourOfWeek: which send time works best (E8).
-	measure 'Click rate by send time' =
-			CALCULATE (
-			    [Click rate],
-			    TREATAS (
-			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
-			        EmailSends[sent_hour],
-			        EmailSends[sent_weekday]
-			    )
-			)
-		formatString: 0.0%;-0.0%;0.0%
-		displayFolder: Email\Time of day
-		lineageTag: e55b502a-0033-448b-9443-e28fff607532
-
-	/// Opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8). Opens bunch up right after the send, and iCloud opens are mostly automatic: filter EmailSends[is_icloud_address] = FALSE.
-	measure 'Opened sends by open time' =
-			CALCULATE (
-			    [Opened sends],
-			    TREATAS (
-			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
-			        EmailSends[first_opened_hour],
-			        EmailSends[first_opened_weekday]
-			    )
-			)
-		formatString: #,0
-		displayFolder: Email\Time of day
-		lineageTag: 7e1c7642-295a-411a-b6ff-d7c9f42296f4
-
-	/// Share of all opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8).
-	measure 'Opened sends by open time %' =
-			DIVIDE (
-			    [Opened sends by open time],
-			    CALCULATE ( [Opened sends by open time], REMOVEFILTERS ( EmailHourOfWeek ) )
-			)
-		formatString: 0.0%;-0.0%;0.0%
-		displayFolder: Email\Time of day
-		lineageTag: 711699a4-1f1e-4bc2-b432-b2097f054c28
-
-	/// Clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek: when people act on an email (E8).
-	measure 'Clicked sends by click time' =
-			CALCULATE (
-			    [Clicked sends],
-			    TREATAS (
-			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
-			        EmailSends[first_clicked_hour],
-			        EmailSends[first_clicked_weekday]
-			    )
-			)
-		formatString: #,0
-		displayFolder: Email\Time of day
-		lineageTag: 320131b9-c59e-447f-8eb8-8c975582890f
-
-	/// Share of all clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek (E8).
-	measure 'Clicked sends by click time %' =
-			DIVIDE (
-			    [Clicked sends by click time],
-			    CALCULATE ( [Clicked sends by click time], REMOVEFILTERS ( EmailHourOfWeek ) )
-			)
-		formatString: 0.0%;-0.0%;0.0%
-		displayFolder: Email\Time of day
-		lineageTag: 28efedb0-cb1e-4db7-97fd-1131e232d08e
-
 	/// People on the email list at the end of the last day of the period: joined before it, not unsubscribed or undeliverable before it (E1). A semi-additive snapshot.
 	measure Subscribers =
 			VAR LastDataDate = [Last data date]
@@ -1222,67 +1132,6 @@ table _Measures
 		displayFolder: Products and returns
 		lineageTag: 54c78daf-6578-4c09-94ed-07ed1034db71
 
-	/// Orders that contain at least one of the products on Product, not cancelled (C4).
-	measure 'Orders with the product' =
-			CALCULATE (
-			    DISTINCTCOUNT ( OrderLines[order_id] ),
-			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
-			)
-		formatString: #,0
-		displayFolder: Products and returns\Basket
-		lineageTag: 05da9353-770a-4eac-97a2-5c0e44d7cbf2
-
-	/// Orders that contain a product on Product and a different product on BasketProduct (C4). A product is never counted as bought with itself.
-	measure 'Orders with both products' =
-			VAR OrdersWithProduct =
-			    CALCULATETABLE (
-			        VALUES ( OrderLines[order_id] ),
-			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
-			    )
-			VAR OtherProducts =
-			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
-			VAR OrdersWithOther =
-			    CALCULATETABLE (
-			        VALUES ( OrderLines[order_id] ),
-			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
-			        REMOVEFILTERS ( Product ),
-			        TREATAS ( OtherProducts, OrderLines[product_id] )
-			    )
-			RETURN
-			    COUNTROWS ( INTERSECT ( OrdersWithProduct, OrdersWithOther ) )
-		formatString: #,0
-		displayFolder: Products and returns\Basket
-		lineageTag: ab0e9826-6954-4a45-bab3-267fb5961bde
-
-	/// Share of the orders with the product on Product that also contain the product on BasketProduct (C4).
-	measure 'Basket attach rate' = DIVIDE ( [Orders with both products], [Orders with the product] )
-		formatString: 0.0%;-0.0%;0.0%
-		displayFolder: Products and returns\Basket
-		lineageTag: bde935d1-f6d0-4b40-9c00-4d48a5e04f18
-
-	/// How much more often the product on BasketProduct is in an order with the product on Product than in any order (C4). Above 1: bought together more often than by chance.
-	measure 'Basket lift' =
-			VAR OtherProducts =
-			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
-			VAR OrdersWithOther =
-			    CALCULATE (
-			        DISTINCTCOUNT ( OrderLines[order_id] ),
-			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
-			        REMOVEFILTERS ( Product ),
-			        TREATAS ( OtherProducts, OrderLines[product_id] )
-			    )
-			VAR AllOrders =
-			    CALCULATE (
-			        DISTINCTCOUNT ( OrderLines[order_id] ),
-			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
-			        REMOVEFILTERS ( Product )
-			    )
-			RETURN
-			    DIVIDE ( [Basket attach rate], DIVIDE ( OrdersWithOther, AllOrders ) )
-		formatString: #,0.00
-		displayFolder: Products and returns\Basket
-		lineageTag: c89ffb06-3869-4dbb-85cb-3e4764fe7387
-
 	/// Net revenue without VAT: merchandise and shipping fee excl. VAT, minus refunds excl. VAT. Gift cards are left out (F2).
 	measure 'Net revenue excl. VAT' =
 			CALCULATE (
@@ -1425,13 +1274,162 @@ table _Measures
 		displayFolder: Helpers
 		lineageTag: 9bbdd742-7d28-4128-b8ea-c34c5ced01d8
 
+	/// Sends in the hour and weekday on EmailHourOfWeek, by the time they were sent (E8).
+	measure 'Sends by send time' =
+			CALCULATE (
+			    [Sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 0cc61778-b4ff-4d05-bdda-4cbdb0457beb
+
+	/// Open rate of the sends sent in the hour and weekday on EmailHourOfWeek (E8). Inflated by iCloud addresses like the open rate: prefer the click rate.
+	measure 'Open rate by send time' =
+			CALCULATE (
+			    [Open rate],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 53c077ad-5f3c-4566-89c8-2c490cbc20b9
+
+	/// Click rate of the sends sent in the hour and weekday on EmailHourOfWeek: which send time works best (E8).
+	measure 'Click rate by send time' =
+			CALCULATE (
+			    [Click rate],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[sent_hour],
+			        EmailSends[sent_weekday]
+			    )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: e55b502a-0033-448b-9443-e28fff607532
+
+	/// Opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8). Opens bunch up right after the send, and iCloud opens are mostly automatic: filter EmailSends[is_icloud_address] = FALSE.
+	measure 'Opened sends by open time' =
+			CALCULATE (
+			    [Opened sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[first_opened_hour],
+			        EmailSends[first_opened_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 7e1c7642-295a-411a-b6ff-d7c9f42296f4
+
+	/// Share of all opened sends whose first open fell in the hour and weekday on EmailHourOfWeek (E8).
+	measure 'Opened sends by open time %' =
+			DIVIDE (
+			    [Opened sends by open time],
+			    CALCULATE ( [Opened sends by open time], REMOVEFILTERS ( EmailHourOfWeek ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 711699a4-1f1e-4bc2-b432-b2097f054c28
+
+	/// Clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek: when people act on an email (E8).
+	measure 'Clicked sends by click time' =
+			CALCULATE (
+			    [Clicked sends],
+			    TREATAS (
+			        SUMMARIZE ( EmailHourOfWeek, EmailHourOfWeek[hour], EmailHourOfWeek[weekday_number] ),
+			        EmailSends[first_clicked_hour],
+			        EmailSends[first_clicked_weekday]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Email\Time of day
+		lineageTag: 320131b9-c59e-447f-8eb8-8c975582890f
+
+	/// Share of all clicked sends whose first click fell in the hour and weekday on EmailHourOfWeek (E8).
+	measure 'Clicked sends by click time %' =
+			DIVIDE (
+			    [Clicked sends by click time],
+			    CALCULATE ( [Clicked sends by click time], REMOVEFILTERS ( EmailHourOfWeek ) )
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Email\Time of day
+		lineageTag: 28efedb0-cb1e-4db7-97fd-1131e232d08e
+
+	/// Orders that contain at least one of the products on Product, not cancelled (C4).
+	measure 'Orders with the product' =
+			CALCULATE (
+			    DISTINCTCOUNT ( OrderLines[order_id] ),
+			    KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			)
+		formatString: #,0
+		displayFolder: Products and returns\Basket
+		lineageTag: 05da9353-770a-4eac-97a2-5c0e44d7cbf2
+
+	/// Orders that contain a product on Product and a different product on BasketProduct (C4). A product is never counted as bought with itself.
+	measure 'Orders with both products' =
+			VAR OrdersWithProduct =
+			    CALCULATETABLE (
+			        VALUES ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE )
+			    )
+			VAR OtherProducts =
+			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
+			VAR OrdersWithOther =
+			    CALCULATETABLE (
+			        VALUES ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product ),
+			        TREATAS ( OtherProducts, OrderLines[product_id] )
+			    )
+			RETURN
+			    COUNTROWS ( INTERSECT ( OrdersWithProduct, OrdersWithOther ) )
+		formatString: #,0
+		displayFolder: Products and returns\Basket
+		lineageTag: ab0e9826-6954-4a45-bab3-267fb5961bde
+
+	/// Share of the orders with the product on Product that also contain the product on BasketProduct (C4).
+	measure 'Basket attach rate' = DIVIDE ( [Orders with both products], [Orders with the product] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Products and returns\Basket
+		lineageTag: bde935d1-f6d0-4b40-9c00-4d48a5e04f18
+
+	/// How much more often the product on BasketProduct is in an order with the product on Product than in any order (C4). Above 1: bought together more often than by chance.
+	measure 'Basket lift' =
+			VAR OtherProducts =
+			    EXCEPT ( VALUES ( BasketProduct[product_id] ), VALUES ( Product[product_id] ) )
+			VAR OrdersWithOther =
+			    CALCULATE (
+			        DISTINCTCOUNT ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product ),
+			        TREATAS ( OtherProducts, OrderLines[product_id] )
+			    )
+			VAR AllOrders =
+			    CALCULATE (
+			        DISTINCTCOUNT ( OrderLines[order_id] ),
+			        KEEPFILTERS ( OrderLines[is_cancelled] = FALSE ),
+			        REMOVEFILTERS ( Product )
+			    )
+			RETURN
+			    DIVIDE ( [Basket attach rate], DIVIDE ( OrdersWithOther, AllOrders ) )
+		formatString: #,0.00
+		displayFolder: Products and returns\Basket
+		lineageTag: c89ffb06-3869-4dbb-85cb-3e4764fe7387
+
 	column placeholder
-		dataType: int64
 		isHidden
 		formatString: 0
 		lineageTag: abafa853-4165-4f88-9641-8683ca60c7c7
 		summarizeBy: none
-		isDataTypeInferred
 		sourceColumn: [placeholder]
 
 		annotation SummarizationSetBy = Automatic
@@ -1439,5 +1437,4 @@ table _Measures
 	partition _Measures = calculated
 		mode: import
 		source = ROW ( "placeholder", 0 )
-
 

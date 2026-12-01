@@ -3,51 +3,24 @@ table BasketProduct
 	lineageTag: 093f16bf-9ea4-4811-b915-dd4d4b8c5b5b
 
 	column product_id
-		dataType: int64
-		isHidden
-		formatString: 0
-		lineageTag: 136f5f10-aabd-49ce-b7ab-4d316f5ab25b
-		summarizeBy: none
-		isDataTypeInferred
-		sourceColumn: [product_id]
-
-		annotation SummarizationSetBy = User
+		isNameInferred
+		sourceColumn: Product[product_id]
 
 	column product_name
-		dataType: string
-		lineageTag: 81ec0e52-ac3c-4aa3-880d-9eb04df6a86c
-		summarizeBy: none
-		isDataTypeInferred
-		sourceColumn: [product_name]
-
-		annotation SummarizationSetBy = Automatic
+		isNameInferred
+		sourceColumn: Product[product_name]
 
 	column brand_name
-		dataType: string
-		lineageTag: 234ba5df-c998-42fe-9d0d-b47f8546a092
-		summarizeBy: none
-		isDataTypeInferred
-		sourceColumn: [brand_name]
-
-		annotation SummarizationSetBy = Automatic
+		isNameInferred
+		sourceColumn: Product[brand_name]
 
 	column category_name
-		dataType: string
-		lineageTag: 1d301820-d08c-4256-b685-486aaa9468f7
-		summarizeBy: none
-		isDataTypeInferred
-		sourceColumn: [category_name]
-
-		annotation SummarizationSetBy = Automatic
+		isNameInferred
+		sourceColumn: Product[category_name]
 
 	column parent_category
-		dataType: string
-		lineageTag: f6107f25-259d-494a-a505-5e8f5435a6b5
-		summarizeBy: none
-		isDataTypeInferred
-		sourceColumn: [parent_category]
-
-		annotation SummarizationSetBy = Automatic
+		isNameInferred
+		sourceColumn: Product[parent_category]
 
 	partition BasketProduct = calculated
 		mode: import

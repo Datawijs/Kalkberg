@@ -29,8 +29,8 @@ table OrderLines
 
 	column order_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: e5757388-c905-411a-bd89-4b9622959220
 		summarizeBy: none
 		sourceColumn: order_date
@@ -50,8 +50,8 @@ table OrderLines
 
 	column variant_id
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: be4f6fc1-e7ad-415e-bcdd-a58613fe579b
 		summarizeBy: none
 		sourceColumn: variant_id

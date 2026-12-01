@@ -63,7 +63,7 @@ flowchart LR
 | 5 | [Connecting Power BI to the gold layer](05-powerbi-connection.md) | Done |
 | 6 | [The budget medallion in Power Query](06-budget-medallion.md) | Done |
 | 7 | [Semantic model and DAX measures](07-semantic-model.md) | Done |
-| 8 | The report | Planned |
+| 8 | [The report](08-report.md) | In progress |
 
 ## Decisions
 

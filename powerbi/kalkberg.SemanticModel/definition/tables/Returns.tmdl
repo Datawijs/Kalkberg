@@ -38,8 +38,8 @@ table Returns
 
 	column order_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: 6bc7623b-4fa5-4cf5-b016-c6849e5e2002
 		summarizeBy: none
 		sourceColumn: order_date
@@ -59,8 +59,8 @@ table Returns
 
 	column variant_id
 		dataType: int64
-		formatString: 0
 		isHidden
+		formatString: 0
 		lineageTag: 6534b630-5ce7-4e22-a58f-2b66740d700d
 		summarizeBy: none
 		sourceColumn: variant_id
@@ -96,8 +96,8 @@ table Returns
 
 	column requested_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: b91da30f-5231-413b-a436-c766bb05b467
 		summarizeBy: none
 		sourceColumn: requested_date
@@ -108,8 +108,8 @@ table Returns
 
 	column received_date
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: 3bb4ff52-1e1f-4ff9-89db-5e5faab85cc7
 		summarizeBy: none
 		sourceColumn: received_date

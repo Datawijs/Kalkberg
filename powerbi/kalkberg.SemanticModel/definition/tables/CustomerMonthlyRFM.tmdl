@@ -23,8 +23,8 @@ table CustomerMonthlyRFM
 
 	column month_start
 		dataType: dateTime
-		formatString: Short Date
 		isHidden
+		formatString: Short Date
 		lineageTag: cb0170ce-9d84-4599-aa1e-2fdd14e04471
 		summarizeBy: none
 		sourceColumn: month_start
